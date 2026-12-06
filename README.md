@@ -68,7 +68,7 @@ $ snag --setup
 
   Defaults:
     Provider: google
-    Model:    gemini-2.5-flash
+    Model:    gemini-3-flash-preview
 
 ==================================================
   Setup Menu
@@ -94,10 +94,10 @@ Get your API keys:
 snag
 
 # Use Google Gemini directly
-snag --provider google --model gemini-2.5-flash
+snag --provider google --model gemini-3-flash-preview
 
 # Use OpenRouter with any supported model
-snag --provider openrouter --model google/gemini-2.5-flash-lite
+snag --provider openrouter --model google/gemini-3-flash-preview
 snag --provider openrouter --model anthropic/claude-3.5-sonnet
 
 # Use Z.AI (GLM-4.6V via MCP) - requires Node.js >= 22
@@ -147,7 +147,7 @@ Z_AI_API_KEY="your-zai-key"
 ```toml
 [defaults]
 provider = "google"
-model = "gemini-2.5-flash"
+model = "gemini-3-flash-preview"
 ```
 
 This location works with keyboard shortcuts (which don't have access to shell environment variables).
