@@ -46,40 +46,58 @@ def capture_region() -> Image.Image:
 
 
 def _capture_wayland() -> Image.Image:
-    """Capture region on Wayland using slurp + grim."""
-    # Check for required tools
-    try:
-        subprocess.run(["which", "slurp"], check=True, capture_output=True)
-        subprocess.run(["which", "grim"], check=True, capture_output=True)
-    except subprocess.CalledProcessError:
-        raise CaptureError(
-            "Wayland capture requires 'slurp' and 'grim'.\n"
-            "Install with: sudo apt install slurp grim  # Debian/Ubuntu\n"
-            "             sudo dnf install slurp grim   # Fedora"
-        )
+    """Capture a selected region using GNOME Screenshot on Wayland."""
+    import os
+    import tempfile
 
-    # Get region selection with slurp
-    try:
-        result = subprocess.run(
-            ["slurp"], capture_output=True, text=True, check=True
-        )
-        region = result.stdout.strip()
-    except subprocess.CalledProcessError:
-        raise SelectionCancelled()
+    fd, temp_path = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
 
-    if not region:
-        raise SelectionCancelled()
-
-    # Capture region with grim
     try:
-        result = subprocess.run(
-            ["grim", "-g", region, "-"],
-            capture_output=True,
-            check=True,
-        )
-        return Image.open(BytesIO(result.stdout))
-    except subprocess.CalledProcessError as e:
-        raise CaptureError(f"grim capture failed: {e}")
+        try:
+            result = subprocess.run(
+                [
+                    "gnome-screenshot",
+                    "--area",
+                    f"--file={temp_path}",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=120,
+            )
+        except FileNotFoundError:
+            raise CaptureError(
+                "GNOME Screenshot is not installed. "
+                "Run: sudo apt install gnome-screenshot"
+            )
+        except subprocess.TimeoutExpired:
+            raise CaptureError(
+                "Screenshot selection timed out."
+            )
+
+        if result.returncode != 0:
+            raise CaptureError(
+                "GNOME Screenshot failed: "
+                + (result.stderr.strip() or "unknown error")
+            )
+
+        if not os.path.exists(temp_path) or os.path.getsize(temp_path) == 0:
+            raise SelectionCancelled()
+
+        try:
+            with Image.open(temp_path) as image:
+                return image.copy()
+        except Exception as exc:
+            raise CaptureError(
+                f"Could not read the captured screenshot: {exc}"
+            )
+
+    finally:
+        try:
+            os.unlink(temp_path)
+        except FileNotFoundError:
+            pass
 
 
 def _capture_macos() -> Image.Image:
